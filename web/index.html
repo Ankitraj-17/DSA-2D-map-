@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>range189. — 2D Orthogonal Range Search Explorer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-badge">R</span>
+        <span>range189.</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#explorer">Interactive Map</a>
+        <a href="#algorithm">Algorithm</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#viva">Viva Notes</a>
+      </nav>
+      <a href="#explorer" id="navDemoBtn" class="nav-action">Load 9-Point Demo <span>&nearr;</span></a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">DSA II CASE STUDY NO. 189 &nbsp;/&nbsp; 2026</div>
+        <div class="hero-grid">
+          <div>
+            <div class="hero-kicker">2D ORTHOGONAL RANGE SEARCH &amp; SPATIAL INDEXING</div>
+            <h1 class="hero-title">Every point<br>has a <em>region.</em></h1>
+            <p class="hero-sub">
+              An interactive visual companion to explain how a 2D Range Tree decomposes rectangular
+              map queries into <em>O</em>(log <em>n</em>) canonical subtrees&mdash;verified live against a brute-force oracle.
+            </p>
+            <div class="hero-actions">
+              <a href="#explorer" class="btn-primary">Launch Live Explorer <span>&nearr;</span></a>
+              <a href="#explorer" id="heroDemoLink" class="btn-link">Inspect 9-point example &darr;</a>
+            </div>
+          </div>
+
+          <aside class="editorial-card">
+            <div class="card-meta-top">
+              <span>STUDENT BUILD</span>
+              <span class="dot"></span>
+              <span>LOCAL VIVA DEMO</span>
+            </div>
+            <div class="big-index">01<span>/04</span></div>
+            <p class="editorial-card-copy">
+              One canonical range at a time.<br>
+              No matching point gets missed.
+            </p>
+            <div class="card-meta-bottom">
+              <span>DESIGNED FOR CLARITY</span>
+              <span>BUILT WITH DSA</span>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="explorer" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-num">01 &mdash; Interactive Map &amp; Tree Inspector</div>
+            <h2 class="section-title">Drag a rectangle to query both algorithms live.</h2>
+          </div>
+          <p class="section-desc">
+            Switch between the hand-worked 9-point map and generated distributions. Watch how
+            <code>RangeTree2D</code> prunes the X-tree and binary-searches <code>y_indices</code>.
+          </p>
+        </div>
+
+        <div class="explorer-grid">
+          <div class="panel">
+            <div class="toolbar">
+              <div class="pill-group" id="datasetPills">
+                <button class="pill active" data-kind="demo9">9-Point Map</button>
+                <button class="pill" data-kind="uniform">Uniform (120)</button>
+                <button class="pill" data-kind="clustered">Clustered (120)</button>
+                <button class="pill" data-kind="duplicates">Duplicates (120)</button>
+                <button class="pill" data-kind="collinear">Collinear X (80)</button>
+                <button class="pill" data-kind="empty_hole">Empty Hole (120)</button>
+              </div>
+            </div>
+
+            <div class="canvas-wrap">
+              <canvas id="mapCanvas" width="660" height="440"></canvas>
+            </div>
+            <div class="canvas-hint">
+              <span>Click &amp; drag inside the map to draw [x1, x2] &times; [y1, y2]</span>
+              <span id="coordReadout">Query: X[2.0, 6.0] &times; Y[2.0, 7.0]</span>
+            </div>
+
+            <div class="rect-inputs">
+              <div class="field">
+                <label for="inpX1">x1 (min X)</label>
+                <input id="inpX1" type="number" step="0.5" value="2" />
+              </div>
+              <div class="field">
+                <label for="inpX2">x2 (max X)</label>
+                <input id="inpX2" type="number" step="0.5" value="6" />
+              </div>
+              <div class="field">
+                <label for="inpY1">y1 (min Y)</label>
+                <input id="inpY1" type="number" step="0.5" value="2" />
+              </div>
+              <div class="field">
+                <label for="inpY2">y2 (max Y)</label>
+                <input id="inpY2" type="number" step="0.5" value="7" />
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div id="oracleBanner" class="oracle-banner">
+              <span>ORACLE CHECK: PASS</span>
+              <span>RangeTree2D == BruteForce</span>
+            </div>
+
+            <div class="stat-pair">
+              <div class="stat-box">
+                <div class="stat-label">Baseline &amp; Oracle</div>
+                <div class="stat-algo">BruteForce</div>
+                <div class="stat-row"><span>Nodes Visited</span><strong id="bfVisits">9</strong></div>
+                <div class="stat-row"><span>Comparisons</span><strong id="bfComps">36</strong></div>
+                <div class="stat-row"><span>Reported (k)</span><strong id="bfReported">5</strong></div>
+              </div>
+              <div class="stat-box highlight">
+                <div class="stat-label">Primary Spatial Index</div>
+                <div class="stat-algo">RangeTree2D</div>
+                <div class="stat-row"><span>Nodes Visited</span><strong id="rtVisits">-</strong></div>
+                <div class="stat-row"><span>Comparisons</span><strong id="rtComps">-</strong></div>
+                <div class="stat-row"><span>Reported (k)</span><strong id="rtReported">-</strong></div>
+              </div>
+            </div>
+
+            <div class="stat-label" style="margin-bottom:6px;">Sorted Matching Point IDs</div>
+            <div id="idsBox" class="ids-box">1, 2, 3, 5, 7</div>
+
+            <div class="stat-label" style="margin-bottom:6px;">
+              Canonical Decomposition Trace (<span id="xRangeSpan">lo=0, hi=9</span>)
+            </div>
+            <div id="traceList" class="trace-list"></div>
+          </div>
+        </div>
+
+        <div class="panel tree-panel">
+          <div class="toolbar">
+            <div>
+              <div class="stat-label">Live Data Structure</div>
+              <div class="stat-algo" style="margin:2px 0 0;">
+                Binary Range Tree (X-Intervals &amp; Secondary <code>y_indices</code>)
+                <span id="treeScopeNote" style="font-weight:400; color:var(--muted); font-size:12px;"></span>
+              </div>
+            </div>
+            <div class="tree-legend">
+              <span><span class="legend-dot" style="background:#1C4D3B;"></span>Canonical (Y-searched)</span>
+              <span><span class="legend-dot" style="background:#EFECE2; border:1px solid #1A211D;"></span>Split (recursed)</span>
+              <span><span class="legend-dot" style="background:#FBEAE6; border:1px solid #C85332;"></span>Pruned (outside [lo, hi))</span>
+              <span><span class="legend-dot" style="background:#FFFFFF; border:1px solid #DCD8CB;"></span>Unvisited</span>
+            </div>
+          </div>
+          <svg id="treeSvg" viewBox="0 0 1100 320" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </div>
+    </section>
+
+    <section id="algorithm" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-num">02 &mdash; Algorithm &amp; Invariants</div>
+            <h2 class="section-title">Why RangeTree2D scales to large static maps.</h2>
+          </div>
+          <p class="section-desc">
+            Instead of scanning every point, <code>RangeTree2D</code> sorts <code>_master</code> once by
+            <code>(x, y, id)</code> and stores 4-byte <code>array('i')</code> Y-sorted indices at each node.
+          </p>
+        </div>
+
+        <table class="data-table" style="margin-bottom: 24px;">
+          <thead>
+            <tr>
+              <th>Structure</th>
+              <th>Role</th>
+              <th>Build Time</th>
+              <th>Query (Unsorted)</th>
+              <th>Query (Sorted IDs)</th>
+              <th>Aux. Space</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>BruteForce</code></td>
+              <td>Baseline &amp; Independent Oracle</td>
+              <td><em>O</em>(<em>n</em>) expected (set ID check)</td>
+              <td>&Theta;(<em>n</em>)</td>
+              <td>&Theta;(<em>n</em> + <em>k</em> log <em>k</em>)</td>
+              <td><em>O</em>(<em>n</em>)</td>
+            </tr>
+            <tr>
+              <td><code>RangeTree2D</code></td>
+              <td><strong>Primary Spatial Index</strong></td>
+              <td><em>O</em>(<em>n</em> log <em>n</em>) via Timsort merge</td>
+              <td><em>O</em>(log<sup>2</sup> <em>n</em> + <em>k</em>)</td>
+              <td><em>O</em>(log<sup>2</sup> <em>n</em> + <em>k</em> log <em>k</em>)</td>
+              <td><em>O</em>(<em>n</em> log <em>n</em>)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="three-col">
+          <div class="viva-card">
+            <h3 class="viva-q">1. Input Integrity</h3>
+            <p class="viva-a"><code>validate_points_input()</code> rejects <code>NaN</code>/<code>&plusmn;inf</code> and duplicate IDs; <code>validate_query_rect()</code> rejects inverted rectangles (<code>x1 &gt; x2</code> or <code>y1 &gt; y2</code>) with <code>ValueError</code>.</p>
+          </div>
+          <div class="viva-card">
+            <h3 class="viva-q">2. Structural Ordering</h3>
+            <p class="viva-a"><code>_master</code> is sorted by <code>(x, y, id)</code>. Each node <code>[l, r)</code> holds an exact permutation of <code>{l..r-1}</code> sorted by <code>(y, x, id)</code>.</p>
+          </div>
+          <div class="viva-card">
+            <h3 class="viva-q">3. Canonical Disjointness</h3>
+            <p class="viva-a">Every X-range <code>[lo, hi)</code> decomposes into <em>O</em>(log <em>n</em>) disjoint canonical subtrees whose union equals <code>[lo, hi)</code>, so points are never missed or duplicated.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="benchmarks" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-num">03 &mdash; Measured Python Benchmarks</div>
+            <h2 class="section-title">macOS arm64, Python 3.14.0 (3,043 / 3,043 tests passed).</h2>
+          </div>
+          <p class="section-desc">
+            Exact numbers from <code>results/benchmark.csv</code> (median of 3 fresh builds &amp; 3 query batches of 30 queries).
+          </p>
+        </div>
+
+        <div class="two-col" style="margin-bottom: 24px;">
+          <div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="num">N</th>
+                  <th>Brute (&mu;s)</th>
+                  <th>Range (&mu;s)</th>
+                  <th class="num">Speedup</th>
+                  <th class="num">Est. Q*</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="num">1,000</td><td>20.72</td><td><strong>15.34</strong></td><td class="num">1.4&times;</td><td class="num">227</td></tr>
+                <tr><td class="num">10,000</td><td>201.40</td><td><strong>26.14</strong></td><td class="num">7.7&times;</td><td class="num">89</td></tr>
+                <tr><td class="num">50,000</td><td>989.95</td><td><strong>69.66</strong></td><td class="num">14.2&times;</td><td class="num">102</td></tr>
+                <tr><td class="num">100,000</td><td>2,005.67</td><td><strong>141.08</strong></td><td class="num">14.2&times;</td><td class="num">119</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Scenario (N = 50,000)</th>
+                  <th class="num">Brute (&mu;s)</th>
+                  <th class="num">Range (&mu;s)</th>
+                  <th class="num">Speedup</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Uniform (1% area)</td><td class="num">975.85</td><td class="num"><strong>75.10</strong></td><td class="num">13.0&times;</td></tr>
+                <tr><td>Clustered (4 groups)</td><td class="num">965.75</td><td class="num"><strong>101.18</strong></td><td class="num">9.5&times;</td></tr>
+                <tr><td>Duplicate Coordinates</td><td class="num">986.32</td><td class="num"><strong>48.26</strong></td><td class="num">20.4&times;</td></tr>
+                <tr><td>Empty Query Region (hole)</td><td class="num">1,477.93</td><td class="num"><strong>25.98</strong></td><td class="num">56.9&times;</td></tr>
+                <tr><td>Collinear X (fixed X)</td><td class="num">770.63</td><td class="num"><strong>33.91</strong></td><td class="num">22.7&times;</td></tr>
+                <tr><td>Thin Slab Y (90% &times; 0.2%)</td><td class="num">1,214.94</td><td class="num"><strong>54.99</strong></td><td class="num">22.1&times;</td></tr>
+                <tr><td>Large Rect (25% area)</td><td class="num">1,455.24</td><td class="num"><strong>1,438.15</strong></td><td class="num">1.0&times;</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="three-col">
+          <div class="plot-card">
+            <img src="../results/figures/query_time_vs_n.png" alt="Query Time vs N" />
+            <div class="plot-caption">Fig 1. Median query time vs N (log-log).</div>
+          </div>
+          <div class="plot-card">
+            <img src="../results/figures/memory_and_build.png" alt="Memory and Build Time vs N" />
+            <div class="plot-caption">Fig 2. Build time &amp; estimated memory vs N.</div>
+          </div>
+          <div class="plot-card">
+            <img src="../results/figures/scenario_comparison.png" alt="Scenario Comparison" />
+            <div class="plot-caption">Fig 3. Seven scenarios at N = 50,000.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="viva" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="section-num">04 &mdash; Viva Preparation</div>
+            <h2 class="section-title">Key design choices &amp; trade-offs to explain.</h2>
+          </div>
+          <p class="section-desc">
+            Concise talking points grounded directly in the Python implementation and measured data.
+          </p>
+        </div>
+
+        <div class="two-col">
+          <div class="viva-card">
+            <h3 class="viva-q">Why store <code>array('i')</code> indices instead of <code>Point</code> copies?</h3>
+            <p class="viva-a">Each <code>array('i')</code> entry is a 4-byte C integer index into <code>_master</code> rather than duplicating Python <code>Point</code> objects across every tree level, keeping estimated retained storage at ~57.5 MB for 100k points.</p>
+          </div>
+          <div class="viva-card">
+            <h3 class="viva-q">Why is build time <em>O</em>(<em>n</em> log <em>n</em>) instead of <em>O</em>(<em>n</em> log<sup>2</sup> <em>n</em>)?</h3>
+            <p class="viva-a"><code>_build_rec()</code> merges the already Y-sorted left and right child arrays bottom-up using Python's adaptive Timsort over precomputed <code>_y_keys</code> in linear time per tree level, giving <em>O</em>(<em>n</em> log <em>n</em>) total.</p>
+          </div>
+          <div class="viva-card">
+            <h3 class="viva-q">When does <code>RangeTree2D</code> lose its advantage?</h3>
+            <p class="viva-a">For single-shot queries (where 245.3 ms build at 100k is not amortized), very large output sizes (<em>k</em> &approx; <em>n</em>, where <em>O</em>(<em>k</em> log <em>k</em>) sorting dominates, e.g. 0.88&times; on 25% area), or <em>N</em> &ge; 10<sup>7</sup> RAM limits.</p>
+          </div>
+          <div class="viva-card">
+            <h3 class="viva-q">What is the recommended follow-up experiment?</h3>
+            <p class="viva-a">Add <strong>Fractional Cascading</strong> (bridging pointers between parent and child <code>y_indices</code>) to reduce unsorted query time from <em>O</em>(log<sup>2</sup> <em>n</em> + <em>k</em>) to <em>O</em>(log <em>n</em> + <em>k</em>).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    <span>Case Study No. 189 &bull; Range Search in a Two-Dimensional Map</span>
+    <span>Ankitraj Jha (150096725050) &bull; ITM Skills University</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

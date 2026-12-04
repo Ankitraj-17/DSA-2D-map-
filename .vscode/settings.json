@@ -1,0 +1,12 @@
+{
+  "python.defaultInterpreterPath": "/Library/Frameworks/Python.framework/Versions/3.14/bin/python3",
+  "code-runner.runInTerminal": true,
+  "code-runner.saveFileBeforeRun": true,
+  "code-runner.clearPreviousOutput": false,
+  "code-runner.ignoreSelection": true,
+  "code-runner.preserveFocus": false,
+  "code-runner.executorMap": {
+    "python": "cd $dir && make run"
+  },
+  "python-envs.defaultEnvManager": "ms-python.python:system"
+}
