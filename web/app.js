@@ -277,9 +277,12 @@ function renderAll() {
   // Update DOM metrics
   const banner = document.getElementById("oracleBanner");
   banner.className = exactMatch ? "oracle-banner" : "oracle-banner error";
+  const winner = resRT.stats.nodesVisited <= resBF.stats.nodesVisited
+    ? `RangeTree2D (${resRT.stats.nodesVisited} vs ${resBF.stats.nodesVisited} visits)`
+    : `BruteForce (${resBF.stats.nodesVisited} vs ${resRT.stats.nodesVisited} visits)`;
   banner.innerHTML = exactMatch
-    ? `<span>ORACLE CHECK: PASS</span><span>RangeTree2D == BruteForce</span>`
-    : `<span>ORACLE CHECK: MISMATCH</span><span>Check console</span>`;
+    ? `<span>ORACLE: PASS</span><span>Fewer visits: ${winner}</span>`
+    : `<span>ORACLE: MISMATCH</span><span>Check console</span>`;
 
   document.getElementById("bfVisits").textContent = resBF.stats.nodesVisited;
   document.getElementById("bfComps").textContent = resBF.stats.comparisons;

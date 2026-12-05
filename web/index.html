@@ -214,6 +214,17 @@
           </tbody>
         </table>
 
+        <div class="two-col" style="margin-bottom: 24px;">
+          <div class="viva-card">
+            <h3 class="viva-q">Best Overall: <code>RangeTree2D</code></h3>
+            <p class="viva-a">Wins on large, mostly static maps with repeated queries: <strong>13.3&times; faster</strong> at <code>N = 100,000</code> (<code>157.30 &mu;s</code> vs <code>2,088.40 &mu;s</code>), <strong>24.4&times;</strong> on Thin Slab Y, and <strong>57.0&times;</strong> on Empty Query Region.</p>
+          </div>
+          <div class="viva-card" style="border-top-color: var(--terra);">
+            <h3 class="viva-q">When <code>BruteForce</code> Is Better</h3>
+            <p class="viva-a">Wins on tiny datasets (like the <code>9-Point Map</code>), single-shot queries (below the <code>~118</code>-query break-even at <code>100k</code>), huge outputs (<code>25%</code> area: <code>1,580 &mu;s</code> vs <code>1,594 &mu;s</code>), or tight RAM (<code>~14.9 MB</code> vs <code>~57.5 MB</code>).</p>
+          </div>
+        </div>
+
         <div class="three-col">
           <div class="viva-card">
             <h3 class="viva-q">1. Input Integrity</h3>
@@ -283,6 +294,17 @@
                 <tr><td>Large Rect (25% area)</td><td class="num">1,455.24</td><td class="num"><strong>1,438.15</strong></td><td class="num">1.0&times;</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+
+        <div class="two-col" style="margin-bottom: 24px;">
+          <div class="viva-card">
+            <h3 class="viva-q">Best Overall: <code>RangeTree2D</code></h3>
+            <p class="viva-a">Wins on large, mostly static maps with repeated queries: <strong>13.3&times; faster</strong> at <code>N = 100,000</code> (<code>157.30 &mu;s</code> vs <code>2,088.40 &mu;s</code>), <strong>24.4&times;</strong> on Thin Slab Y, and <strong>57.0&times;</strong> on Empty Query Region.</p>
+          </div>
+          <div class="viva-card" style="border-top-color: var(--terra);">
+            <h3 class="viva-q">When <code>BruteForce</code> Is Better</h3>
+            <p class="viva-a">Wins on tiny datasets (like the <code>9-Point Map</code>), single-shot queries (below the <code>~118</code>-query break-even at <code>100k</code>), huge outputs (<code>25%</code> area: <code>1,580 &mu;s</code> vs <code>1,594 &mu;s</code>), or tight RAM (<code>~14.9 MB</code> vs <code>~57.5 MB</code>).</p>
           </div>
         </div>
 
