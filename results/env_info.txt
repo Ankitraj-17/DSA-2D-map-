@@ -1,4 +1,4 @@
 Operating System  : macOS 27.2.1
-Processor         : arm64
+Processor         : Apple M4
 System RAM        : 16 GB
 Runtime           : Python 3.14.0 (CPython)

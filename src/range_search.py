@@ -9,6 +9,7 @@ from typing import Callable, List, Sequence
 
 @dataclass(frozen=True)
 class Point:
+    """Immutable 2D map pin with finite (x, y) coordinates and a unique integer ID."""
     x: float
     y: float
     id: int
@@ -16,7 +17,7 @@ class Point:
 
 @dataclass
 class Stats:
-    # Modeled operation counters: nodes_visited and modeled coordinate/interval comparison checks.
+    # Modeled operation counters reset at the start of every query().
     nodes_visited: int = 0
     comparisons: int = 0
     points_reported: int = 0
@@ -26,6 +27,7 @@ class Stats:
 
 
 def validate_query_rect(x1: float, x2: float, y1: float, y2: float) -> None:
+    """Reject NaN/Inf coordinates and inverted query rectangles (x1 > x2 or y1 > y2)."""
     if not all(map(math.isfinite, (x1, x2, y1, y2))):
         raise ValueError("Query coordinates must be finite.")
     if x1 > x2 or y1 > y2:
@@ -33,9 +35,11 @@ def validate_query_rect(x1: float, x2: float, y1: float, y2: float) -> None:
 
 
 def validate_points_input(points: Sequence[Point]) -> None:
+    """Ensure finite coordinates, strict integer IDs (not bool), and zero duplicate IDs."""
     for p in points:
         if not (math.isfinite(p.x) and math.isfinite(p.y)):
             raise ValueError("Point coordinates must be finite.")
+        # In Python bool is a subclass of int, so exclude True/False explicitly.
         if not isinstance(p.id, int) or isinstance(p.id, bool):
             raise ValueError("Point IDs must be integers (not booleans).")
     if len({p.id for p in points}) != len(points):
@@ -77,11 +81,13 @@ class RangeTree2D:
     """Primary spatial index: O(n log n) build, O(log^2 n + k log k) query, O(n log n) space."""
 
     class Node:
+        # __slots__ removes per-node __dict__ overhead across ~2n tree nodes.
         __slots__ = ("l", "r", "left", "right", "y_indices")
 
         def __init__(self, l: int, r: int) -> None:
             self.l, self.r = l, r
             self.left = self.right = -1
+            # Compact 4-byte int32 indices into _master, sorted by (y, x, id).
             self.y_indices: array = array("i")
 
     def __init__(self) -> None:
@@ -93,6 +99,7 @@ class RangeTree2D:
 
     def build(self, points: Sequence[Point]) -> None:
         validate_points_input(points)
+        # Composite key (x, y, id) guarantees a strict total order even on tied coordinates.
         self._master = sorted(points, key=lambda p: (p.x, p.y, p.id))
         self._y_keys = [(p.y, p.x, p.id) for p in self._master]
         self._nodes = []
@@ -105,6 +112,7 @@ class RangeTree2D:
         if n == 0:
             return []
 
+        # Map [x1, x2] to contiguous index slice [lo, hi) in X-sorted _master.
         lo = self._bsearch(0, n, lambda i: self._master[i].x < x1)
         hi = self._bsearch(lo, n, lambda i: self._master[i].x <= x2)
         ids: List[int] = []
@@ -128,8 +136,9 @@ class RangeTree2D:
         return total + sum(sys.getsizeof(nd) + sys.getsizeof(nd.y_indices) for nd in self._nodes)
 
     def _bsearch(self, lo: int, hi: int, pred: Callable[[int], bool]) -> int:
+        # Generic lower/upper-bound binary search returning first index where pred is False.
         while lo < hi:
-            mid = (lo + hi) >> 1
+            mid = (lo + hi) >> 1  # Bit-shift midpoint avoids overflow and integer-division overhead.
             self.stats.comparisons += 1
             if pred(mid):
                 lo = mid + 1
@@ -162,10 +171,12 @@ class RangeTree2D:
 
         self.stats.comparisons += 2
         if node.r <= lo or hi <= node.l:
+            # Disjoint subtree: entire X-range is outside [lo, hi), so prune immediately.
             return
 
         self.stats.comparisons += 2
         if lo <= node.l and node.r <= hi:
+            # Canonical subtree: entire X-range lies inside [lo, hi); binary-search Y directly.
             y_arr, master = node.y_indices, self._master
             low = self._bsearch(0, len(y_arr), lambda k: master[y_arr[k]].y < y1)
             high = self._bsearch(low, len(y_arr), lambda k: master[y_arr[k]].y <= y2)
@@ -174,5 +185,6 @@ class RangeTree2D:
             self.stats.points_reported += high - low
             return
 
+        # Partial overlap: split down left and right subtrees.
         self._query_canonical(node.left, lo, hi, y1, y2, ids)
         self._query_canonical(node.right, lo, hi, y1, y2, ids)

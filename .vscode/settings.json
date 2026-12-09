@@ -6,7 +6,7 @@
   "code-runner.ignoreSelection": true,
   "code-runner.preserveFocus": false,
   "code-runner.executorMap": {
-    "python": "cd $dir && make run"
+    "python": "cd \"$workspaceRoot\" && make run"
   },
   "python-envs.defaultEnvManager": "ms-python.python:system"
 }

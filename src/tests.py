@@ -31,6 +31,7 @@ def _check(cond: bool, desc: str) -> None:
 
 
 def _verify_all(pts: List[Point], x1: float, x2: float, y1: float, y2: float) -> None:
+    """Compare RangeTree2D against BruteForce (oracle) and verify sorted unique IDs."""
     bf, rt = BruteForce(), RangeTree2D()
     bf.build(pts); rt.build(pts)
     oracle, got = bf.query(x1, x2, y1, y2), rt.query(x1, x2, y1, y2)
@@ -80,9 +81,11 @@ def run_demo() -> None:
 
 
 def run_tests() -> bool:
+    """Run boundary, edge-case, invalid-input, and 1,000 randomized duplicate-heavy oracle checks."""
     sample_pts = [p for p, _, _ in SAMPLE_MAP]
     _verify_all(sample_pts, 2.0, 6.0, 2.0, 7.0)
 
+    # Minimal, boundary, identical-coordinate, and collinear edge cases.
     for pts, rect in [
         ([], (0, 10, 0, 10)),
         ([Point(5, 5, 0)], (5, 5, 5, 5)),
@@ -93,6 +96,7 @@ def run_tests() -> bool:
     ]:
         _verify_all(pts, *rect)
 
+    # Verify both algorithms reject invalid inputs (inverted bounds, NaN/Inf, bad/duplicate IDs).
     nan_v, inf_v, ninf_v = float("nan"), float("inf"), float("-inf")
     for cls in (BruteForce, RangeTree2D):
         idx = cls(); idx.build([Point(1.0, 1.0, 0)])
@@ -110,6 +114,7 @@ def run_tests() -> bool:
         ]:
             _expect_invalid(fn, desc)
 
+    # Seeded randomized fuzzing on integer grid [0, 5]^2 to stress duplicate coordinates.
     rng = random.Random(42)
     for _ in range(1000):
         n = rng.randint(1, 50)

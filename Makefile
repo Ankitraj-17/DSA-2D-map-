@@ -5,14 +5,14 @@ PYTHON := python3
 all: run plots pdfs
 
 run:
-	$(PYTHON) main.py
+	$(PYTHON) src/main.py
 
 plots:
-	$(PYTHON) plot_results.py
+	$(PYTHON) src/plot_results.py
 
 pdfs:
-	$(PYTHON) docs/build_report_pdf.py
-	$(PYTHON) docs/build_slides_pdf.py
+	$(PYTHON) docs/generators/build_design_doc_pdf.py
+	$(PYTHON) docs/generators/build_report_pdf.py
 
 clean:
-	rm -rf __pycache__
+	rm -rf __pycache__ src/__pycache__ docs/__pycache__ docs/generators/__pycache__

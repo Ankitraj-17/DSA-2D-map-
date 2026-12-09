@@ -7,6 +7,7 @@ from tests import run_demo, run_tests
 
 
 def main() -> int:
+    """Single entry point: run 9-point demo, 3,043 correctness tests, and all benchmarks."""
     color = sys.stdout.isatty()
     cyan = "\033[1;36m" if color else ""
     bold = "\033[1m" if color else ""
@@ -20,6 +21,7 @@ def main() -> int:
         f"+-----------------------------------------------------------------+\n{reset}"
     )
 
+    # 1. Run 9-point sample demo; 2. Run 3,043 correctness checks (abort on fail); 3. Benchmark.
     run_demo()
     if not run_tests():
         return 1

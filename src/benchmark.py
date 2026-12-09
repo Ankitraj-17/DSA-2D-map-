@@ -13,6 +13,18 @@ from typing import List
 
 from range_search import BruteForce, Point, RangeTree2D
 
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RESULTS_DIR = os.path.join(ROOT_DIR, "results")
+DATASET_CSV = os.path.join(ROOT_DIR, "datasets", "map_dataset.csv")
+
+
+def _load_map_dataset() -> List[Point]:
+    """Load the shared 100,000-point uniform map dataset from datasets/map_dataset.csv."""
+    with open(DATASET_CSV, newline="", encoding="utf-8") as f:
+        reader = csv.reader(f)
+        next(reader, None)  # skip header: id,x,y
+        return [Point(float(x), float(y), int(pid)) for pid, x, y in reader]
+
 
 @dataclass
 class Rect:
@@ -59,6 +71,7 @@ def _make_queries(q: int, w: float, h: float, seed: int) -> List[Rect]:
 
 
 def _validate_batch(pts: List[Point], queries: List[Rect], label: str) -> None:
+    """Verify RangeTree2D matches BruteForce on every query before timing."""
     bf, rt = BruteForce(), RangeTree2D()
     bf.build(pts); rt.build(pts)
     for i, q in enumerate(queries):
@@ -68,12 +81,14 @@ def _validate_batch(pts: List[Point], queries: List[Rect], label: str) -> None:
 
 def _bench_one(writer: csv.writer, name: str, label: str, pts: List[Point], queries: List[Rect]) -> BenchRow:
     cls = RangeTree2D if name == "RangeTree2D" else BruteForce
+    # Measure median build time across 3 fresh builds to reduce OS jitter.
     build_times = []
     for _ in range(3):
         obj = cls()
         t0 = time.perf_counter(); obj.build(pts); t1 = time.perf_counter()
         build_times.append((t1 - t0) * 1000.0)
 
+    # Measure median per-query time across 3 batch repetitions (30 queries each).
     idx = cls(); idx.build(pts)
     times, visits, comps, reported = [], 0, 0, 0
     for rep in range(3):
@@ -119,16 +134,16 @@ def _write_env_info() -> None:
     else:
         os_str, cpu, ram = f"{platform.system()} {platform.release()}", platform.processor() or platform.machine() or "Not available", "Not available"
 
-    with open("results/env_info.txt", "w", encoding="utf-8") as f:
+    with open(os.path.join(RESULTS_DIR, "env_info.txt"), "w", encoding="utf-8") as f:
         f.write(f"Operating System  : {os_str}\nProcessor         : {cpu}\n"
                 f"System RAM        : {ram}\nRuntime           : Python {platform.python_version()} ({platform.python_implementation()})\n")
 
 
 def run_benchmarks() -> None:
-    os.makedirs("results", exist_ok=True)
+    os.makedirs(RESULTS_DIR, exist_ok=True)
     _write_env_info()
 
-    with open("results/benchmark.csv", "w", newline="", encoding="utf-8") as f:
+    with open(os.path.join(RESULTS_DIR, "benchmark.csv"), "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(["scenario", "n", "structure", "build_ms", "query_us",
                          "estimated_memory_bytes", "avg_visits", "avg_comparisons", "avg_k"])
@@ -140,9 +155,11 @@ def run_benchmarks() -> None:
         print(f"{cyan}[3] Performance Comparison (Uniform, 1% Query Window){reset}\n" + "-" * 67)
         print(f"{bold}{'Algorithm':<13}{'N':>8}{'Build':>12}{'Query(us)':>12}{'Mem(KB)':>12}{'Speedup':>10}{reset}\n" + "-" * 67)
 
+        # Load the single 100k CSV dataset once and slice [:n] for scaling benchmarks.
+        base_pts = _load_map_dataset()
         last_bf = last_rt = None
         for n in (1000, 10000, 50000, 100000):
-            pts = _make_dataset(n, "uniform", 42 + n)
+            pts = base_pts[:n]
             _validate_batch(pts, queries_1pct, f"scaling_N{n}")
             rows = [_bench_one(writer, s, "scaling", pts, queries_1pct) for s in ("BruteForce", "RangeTree2D")]
             last_bf, last_rt = rows
@@ -172,7 +189,7 @@ def run_benchmarks() -> None:
 
         slab = (0.0, 0.0)
         for label, title, kind, w, h in scenarios:
-            pts = _make_dataset(50000, kind, 999)
+            pts = base_pts[:50000] if kind == "uniform" else _make_dataset(50000, kind, 999)
             qs = [Rect(4500, 5500, 4500, 5500)] * 30 if label == "empty_region" else _make_queries(30, w, h, 777)
             _validate_batch(pts, qs, label)
             r_bf, r_rt = _bench_one(writer, "BruteForce", label, pts, qs), _bench_one(writer, "RangeTree2D", label, pts, qs)

@@ -2,11 +2,12 @@ import csv
 import os
 from collections import defaultdict
 
+# Use non-GUI Agg backend so plots render cleanly in headless runs.
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS_DIR = os.path.join(ROOT_DIR, "results")
 FIGURES_DIR = os.path.join(RESULTS_DIR, "figures")
 os.makedirs(FIGURES_DIR, exist_ok=True)
@@ -30,6 +31,7 @@ LABELS = {
     "RangeTree2D": "RangeTree2D O(log^2 n + k log k)",
 }
 
+# Load measured benchmark results from results/benchmark.csv.
 with open(os.path.join(RESULTS_DIR, "benchmark.csv"), newline="") as f:
     rows = list(csv.DictReader(f))
 
